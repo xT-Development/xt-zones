@@ -1,0 +1,31 @@
+{
+	"name": "xt-zones-ui",
+	"private": true,
+	"version": "2.0.0",
+	"type": "module",
+	"scripts": {
+		"dev": "vite",
+		"build": "vite build",
+		"preview": "vite preview",
+		"check": "svelte-check --tsconfig ./tsconfig.json",
+		"lint": "eslint --max-warnings 0 . && knip"
+	},
+	"devDependencies": {
+		"@eslint/js": "^10.0.1",
+		"@sveltejs/vite-plugin-svelte": "^5.0.0",
+		"eslint": "^10.16.0",
+		"eslint-plugin-sonarjs": "^4.2.3",
+		"eslint-plugin-svelte": "^3.24.1",
+		"eslint-plugin-unicorn": "^80.0.0",
+		"globals": "^17.15.0",
+		"knip": "^6.55.0",
+		"svelte": "^5.0.0",
+		"svelte-check": "^4.0.0",
+		"typescript": "^5.0.0",
+		"typescript-eslint": "^8.75.0",
+		"vite": "^6.0.0"
+	},
+	"dependencies": {
+		"@lucide/svelte": "^1.88.0"
+	}
+}
