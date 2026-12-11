@@ -1,30 +1,31 @@
+-- Client settings: the commands, the zone debug outline and the custom zones players can enter.
 return {
-    playerLoadEvent = 'QBCore:Client:OnPlayerLoaded',       -- Framework specific event for player load
-    playerUnloadEvent = 'QBCore:Client:OnPlayerUnload',     -- Framework specific event for player unload
+    -- Command that shows the banner for the zone you're in
+    showCommand = 'zone',
 
-    defaultPosition = "top-right",          -- Default position of the UI (bottom-right, bottom-left, top-right, top-left, top-center, bottom-center)
-    defaultTextColor = "#00ffcc",         -- Default text color of the UI
-    defaultSecondTextColor = "#ffffff",   -- Default secondary text color of the UI
-    playZoneSound = true,                   -- Play sound when entering a new zone
+    -- Command that opens the display settings
+    settingsCommand = 'zonesettings',
 
-    showZoneCommand = 'zoneinfo',           -- Command to show zone information
+    -- Draw custom zone outlines in the world
+    debug = false,
 
-    use12HourFormat = true,                 -- Set to true for 12-hour format, false for 24-hour format
-
-    debug = false,                          -- Enable debug mode for custom zones
-
-    customZones = {                         -- Custom zones using ox_lib's poly zones
-        ['vagos'] = {                       -- Unique identifier for the custom zone
-            name = "Vagos Territory",       -- Custom name for the zone (this is displayed)
+    -- Custom zones drawn as polygons; they take priority over the game's own areas
+    customZones = {
+        vagos = {
+            -- Name shown on the banner
+            name = 'Vagos Territory',
+            -- Optional hex colour for this zone's banner, replaces the accent colour
+            color = '#E8B23A',
+            -- Height of the zone
+            thickness = 20.0,
             points = {
-                vector3(241.78, -2072.16, 20),
-                vector3(318.71, -2143.60, 20),
-                vector3(342.89, -2158.99, 20),
-                vector3(372.56, -2154.59, 20),
-                vector3(460.48, -2060.08, 20),
-                vector3(351.68, -1944.68, 20)
+                vec3(241.78, -2072.16, 20.0),
+                vec3(318.71, -2143.60, 20.0),
+                vec3(342.89, -2158.99, 20.0),
+                vec3(372.56, -2154.59, 20.0),
+                vec3(460.48, -2060.08, 20.0),
+                vec3(351.68, -1944.68, 20.0),
             },
-            thickness = 20
-        }
-    }
+        },
+    },
 }
