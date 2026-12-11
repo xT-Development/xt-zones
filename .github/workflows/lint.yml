@@ -1,0 +1,126 @@
+name: Lint
+
+# Strict lint for xt-zones: the xt-toolkit lint job inlined, because a public repository cannot call the shared workflow.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: lint-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lua:
+    runs-on: ubuntu-latest
+    env:
+      RES: deps/${{ github.event.repository.name }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          path: deps/${{ github.event.repository.name }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - name: Install lua-language-server
+        env:
+          VERSION: '3.19.2'
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/luals"
+          curl -fsSL "https://github.com/LuaLS/lua-language-server/releases/download/${VERSION}/lua-language-server-${VERSION}-linux-x64.tar.gz" \
+            | tar -xz -C "$RUNNER_TEMP/luals"
+          echo "$RUNNER_TEMP/luals/bin" >> "$GITHUB_PATH"
+
+      - name: Clone the CfxLua addon
+        run: |
+          git clone --depth 1 -q https://github.com/overextended/fivem-lls-addon "$RUNNER_TEMP/cfx-addon"
+          echo "CFX_LUALS_ADDON=$RUNNER_TEMP/cfx-addon" >> "$GITHUB_ENV"
+
+      # Public libraries only, at the versions the dev servers run; a dependency missing here reads
+      # as undefined globals, which the baseline then reports as new. Add a repo to this map when a
+      # resource starts loading one. ox_lib's main branch is build source with no fxmanifest.lua, so
+      # it is cloned at a release tag; oxmysql and ox_core ship their manifest only in release zips,
+      # so a stub one lets luacheck.mjs find them.
+      - name: Clone manifest dependencies
+        env:
+          OX_LIB_REF: v3.39.0
+        run: |
+          set -euo pipefail
+          declare -A repos=(
+            [ox_lib]="overextended/ox_lib $OX_LIB_REF"
+            [oxmysql]="overextended/oxmysql v2.13.0"
+            [ox_core]="overextended/ox_core v1.5.14"
+            [Renewed-Lib]="xThrasherrr/Renewed-Lib main"
+          )
+          for dep in $(grep -oE "['\"]@[A-Za-z0-9_.-]+/" "$RES/fxmanifest.lua" | sed -E "s/['\"]@(.*)\//\1/" | sort -u); do
+            entry=${repos[$dep]:-}
+            if [ -z "$entry" ]; then
+              echo "::warning::No public repo mapped for @$dep; its globals will read as undefined"
+              continue
+            fi
+            read -r repo ref <<< "$entry"
+            git -c advice.detachedHead=false clone --depth 1 -q --branch "$ref" "https://github.com/$repo" "deps/$dep"
+            [ -f "deps/$dep/fxmanifest.lua" ] || echo "-- stub: lets luacheck.mjs find this library" > "deps/$dep/fxmanifest.lua"
+          done
+
+      - name: LuaLS strict check
+        working-directory: ${{ env.RES }}
+        run: |
+          if [ ! -f .lint/lua-baseline.json ]; then
+            echo "::error::No .lint/lua-baseline.json; run xt-toolkit lint/init.mjs on this resource and commit what it writes"
+            exit 1
+          fi
+          node .lint/luacheck.mjs . --strict --baseline .lint/lua-baseline.json
+
+  nui:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Look for a NUI
+        id: web
+        run: echo "present=$([ -f web/package.json ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+      - name: Setup pnpm
+        if: steps.web.outputs.present == 'true'
+        uses: pnpm/action-setup@v6
+        with:
+          version: 9
+
+      - name: Setup Node
+        if: steps.web.outputs.present == 'true'
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+
+      - name: Install
+        if: steps.web.outputs.present == 'true'
+        working-directory: web
+        run: pnpm install --frozen-lockfile
+
+      - name: ESLint
+        if: steps.web.outputs.present == 'true'
+        working-directory: web
+        run: pnpm exec eslint --max-warnings 0 .
+
+      - name: svelte-check
+        if: steps.web.outputs.present == 'true' && !cancelled()
+        working-directory: web
+        run: pnpm run check
+
+      - name: knip
+        if: steps.web.outputs.present == 'true' && !cancelled()
+        working-directory: web
+        run: pnpm exec knip

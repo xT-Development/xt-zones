@@ -1,0 +1,28 @@
+# Git hooks for the xT lint kit (install once per clone: `lefthook install`). CI runs the same checks.
+# Managed by xt-toolkit lint/: change it there and run `node lint/init.mjs <resource>` again.
+pre-commit:
+  parallel: true
+  jobs:
+    - name: luals
+      glob: "*.lua"
+      run: node .lint/luacheck.mjs . --strict --baseline .lint/lua-baseline.json
+    - name: eslint
+      root: web/
+      glob: "*.{ts,js,svelte}"
+      run: pnpm exec eslint --max-warnings 0 --pass-on-unpruned-suppressions {staged_files}
+
+pre-push:
+  parallel: true
+  jobs:
+    - name: svelte-check
+      root: web/
+      glob: "*.{ts,js,svelte}"
+      run: pnpm run check
+    - name: knip
+      root: web/
+      run: pnpm exec knip
+
+commit-msg:
+  jobs:
+    - name: subject
+      run: sh .lint/commit-msg.sh {1}
